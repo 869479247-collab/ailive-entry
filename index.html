@@ -15,13 +15,15 @@ body{display:flex;align-items:center;justify-content:center}
   var mode=m?m[1]:"home", arg=m?decodeURIComponent(m[2]):"", tries=0;
   function show(t){document.getElementById("msg").innerHTML=t;}
   function alive(base){
+    // /api/ping 带 CORS 头（Access-Control-Allow-Origin: *）：公网访问返回 401 也算服务在；
+    // 只有 200/401/403 才算活着，502(tunnel 挂了)/超时/CORS 失败都重试等新节点。
     return new Promise(function(resolve){
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
-      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 2600);
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 4000);
       try{
-        fetch(base+"/api/ping?ts="+Date.now(), {mode:"no-cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
-          .then(function(){ if(!done){done=true; clearTimeout(timer); resolve(true);} })
+        fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
+          .then(function(r){ if(!done){done=true; clearTimeout(timer); resolve(r.status===200||r.status===401||r.status===403);} })
           .catch(function(){ if(!done){done=true; clearTimeout(timer); resolve(false);} });
       }catch(e){ if(!done){done=true; clearTimeout(timer); resolve(false);} }
     });
