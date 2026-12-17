@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 直播中控 · 固定入口</title>
+<style>html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,sans-serif;background:#08111e;color:#dbeafe}
+body{display:flex;align-items:center;justify-content:center}
+.box{text-align:center;padding:24px 28px;background:#0f1e33;border:1px solid #23405e;border-radius:16px;max-width:86vw}
+.spin{width:26px;height:26px;border:3px solid #1e3a5f;border-top-color:#38bdf8;border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#msg{font-size:15px;line-height:1.7} a{color:#7dd3fc}</style></head>
+<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div></div>
+<script>
+(function(){
+  var H=location.hash||"", m=H.match(/^#(owner|camera|view)=(.+)$/);
+  var mode=m?m[1]:"home", arg=m?decodeURIComponent(m[2]):"", tries=0;
+  function show(t){document.getElementById("msg").innerHTML=t;}
+  function go(){
+    tries++;
+    fetch("current.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){
+      if(!r.ok) throw new Error("http "+r.status); return r.json();
+    }).then(function(j){
+      var base=String(j.base||"").replace(/\/+$/,"");
+      if(!/^https:\/\//.test(base)) throw new Error("bad base");
+      var to=base+"/";
+      if(mode==="owner") to=base+"/auth/owner?key="+encodeURIComponent(arg);
+      else if(mode==="camera") to=base+"/auth/owner?key="+encodeURIComponent(arg)+"&next="+encodeURIComponent("/#camera");
+      else if(mode==="view") to=base+"/view?code="+encodeURIComponent(arg);
+      location.replace(to);
+    }).catch(function(){
+      if(tries<5){ setTimeout(go, 800); return; }
+      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>");
+    });
+  }
+  setTimeout(go,60);
+})();
+</script></body></html>
