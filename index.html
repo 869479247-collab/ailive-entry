@@ -13,14 +13,20 @@ body{display:flex;align-items:center;justify-content:center}
 (function(){
   var H=location.hash||"", m=H.match(/^#(owner|camera|view)=(.+)$/);
   var mode=m?m[1]:"home", arg=m?decodeURIComponent(m[2]):"", tries=0;
+  var LSKEY="ailive_fixed_target_v1";
   function show(t){document.getElementById("msg").innerHTML=t;}
+  function cached(){
+    try{ var c=JSON.parse(localStorage.getItem(LSKEY)||"null"); return (c&&/^https:\/\//.test(String(c.base||"")))?c:null; }catch(e){ return null; }
+  }
+  function remember(j){
+    try{ if(j&&/^https:\/\//.test(String(j.base||""))) localStorage.setItem(LSKEY, JSON.stringify({base:String(j.base).replace(/\/+$/,""),at:Date.now()})); }catch(e){}
+  }
   function alive(base){
-    // /api/ping 带 CORS 头（Access-Control-Allow-Origin: *）：公网访问返回 401 也算服务在；
-    // 只有 200/401/403 才算活着，502(tunnel 挂了)/超时/CORS 失败都重试等新节点。
+    // /api/ping 带 CORS 头：公网访问返回 401/403 也算服务在；只有 200/401/403 才算活着，502/超时/CORS 失败都重试。
     return new Promise(function(resolve){
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
-      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 4000);
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 3500);
       try{
         fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
           .then(function(r){ if(!done){done=true; clearTimeout(timer); resolve(r.status===200||r.status===401||r.status===403);} })
@@ -28,18 +34,41 @@ body{display:flex;align-items:center;justify-content:center}
       }catch(e){ if(!done){done=true; clearTimeout(timer); resolve(false);} }
     });
   }
+  function fetchJson(url, opts, ms){
+    // 单源最多等 2.2s，避免 GitHub 被墙/被重置时把整页卡死；失败立刻换下一个源
+    return new Promise(function(resolve,reject){
+      var done=false, ctl=null;
+      try{ ctl=new AbortController(); }catch(e){}
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} reject(new Error("timeout"));} }, ms||2200);
+      try{
+        fetch(url, Object.assign({}, opts||{}, {signal: ctl?ctl.signal:undefined}))
+          .then(function(r){ if(!done){done=true; clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return r.json(); } })
+          .then(function(j){ if(!done){done=true; clearTimeout(timer); resolve(j);} })
+          .catch(function(e){ if(!done){done=true; clearTimeout(timer); reject(e);} });
+      }catch(e){ if(!done){done=true; clearTimeout(timer); reject(e);} }
+    });
+  }
   function getTarget(){
-    // 首选 GitHub API 内容接口（不走 Pages CDN 缓存，URL 轮换后几秒内就能拿到最新节点）
-    var api="https://api.github.com/repos/869479247-collab/ailive-entry/contents/current.json?ref=main&ts="+Date.now();
-    return fetch(api,{cache:"no-store",headers:{"Accept":"application/vnd.github.raw+json"}}).then(function(r){
-      if(!r.ok) throw new Error("api "+r.status);
-      return r.json();
-    }).catch(function(){
-      // 回退：同仓库 Pages 上的 current.json
-      return fetch("current.json?ts="+Date.now(),{cache:"no-store"}).then(function(r){
-        if(!r.ok) throw new Error("http "+r.status);
-        return r.json();
-      });
+    var ts=Date.now();
+    var repo="869479247-collab/ailive-entry";
+    var list=[
+      // 1) GitHub API 内容接口：不走 Pages/CDN 缓存，域名轮换后最快拿到新节点
+      ["https://api.github.com/repos/"+repo+"/contents/current.json?ref=main&ts="+ts,
+       {cache:"no-store",headers:{"Accept":"application/vnd.github.raw+json"}}],
+      // 2) 同仓库 Pages 上的 current.json（同源，少一次跨域）
+      ["current.json?ts="+ts, {cache:"no-store"}],
+      // 3) jsDelivr 两个节点：GitHub API / Pages 被网络拦截时仍有读到的机会
+      ["https://fastly.jsdelivr.net/gh/"+repo+"@main/current.json?ts="+ts, {cache:"no-store"}],
+      ["https://gcore.jsdelivr.net/gh/"+repo+"@main/current.json?ts="+ts, {cache:"no-store"}]
+    ];
+    var p=Promise.reject(new Error("none"));
+    list.forEach(function(it){
+      p=p.catch(function(){ return fetchJson(it[0],it[1],2200); });
+    });
+    return p.catch(function(){
+      // 4) 全都拿不到时，用上次成功地址再试一次（网络短暂抖动时仍能进）
+      var c=cached(); if(c) return c;
+      throw new Error("no target");
     });
   }
   function go(){
@@ -49,6 +78,7 @@ body{display:flex;align-items:center;justify-content:center}
       if(!/^https:\/\//.test(base)) throw new Error("bad base");
       return alive(base).then(function(ok){
         if(!ok) throw new Error("node not ready");
+        remember(j);
         var to=base+"/";
         if(mode==="owner") to=base+"/auth/owner?key="+encodeURIComponent(arg);
         else if(mode==="camera") to=base+"/auth/owner?key="+encodeURIComponent(arg)+"&next="+encodeURIComponent("/#camera");
@@ -57,8 +87,10 @@ body{display:flex;align-items:center;justify-content:center}
         location.replace(to);
       });
     }).catch(function(){
-      if(tries<24){ if(tries>2) show("入口正在切换，请稍候…"); setTimeout(go, 1300); return; }
-      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a><br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
+      if(tries<10){ if(tries>1) show("入口正在切换，请稍候…"); setTimeout(go, 1300); return; }
+      var c=cached();
+      var extra=c?("<br><a href='"+String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/'>直接打开上次可用公网入口</a>"):"";
+      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra+"<br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
     });
   }
   setTimeout(go, 60);
