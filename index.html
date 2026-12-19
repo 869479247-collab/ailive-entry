@@ -40,12 +40,18 @@ body{display:flex;align-items:center;justify-content:center}
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
       var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} reject(new Error("timeout"));} }, ms||2200);
-      try{
-        fetch(url, Object.assign({}, opts||{}, {signal: ctl?ctl.signal:undefined}))
-          .then(function(r){ if(!done){done=true; clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return r.json(); } })
-          .then(function(j){ if(!done){done=true; clearTimeout(timer); resolve(j);} })
-          .catch(function(e){ if(!done){done=true; clearTimeout(timer); reject(e);} });
-      }catch(e){ if(!done){done=true; clearTimeout(timer); reject(e);} }
+      Promise.resolve().then(function(){
+        return fetch(url, Object.assign({}, opts||{}, {signal: ctl?ctl.signal:undefined}));
+      }).then(function(r){
+        if(!r.ok) throw new Error("http "+r.status);
+        return r.json();
+      }).then(function(j){
+        if(done) return;
+        done=true; clearTimeout(timer); resolve(j);
+      }).catch(function(e){
+        if(done) return;
+        done=true; clearTimeout(timer); reject(e);
+      });
     });
   }
   function getTarget(){
