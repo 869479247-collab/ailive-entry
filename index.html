@@ -54,45 +54,65 @@ body{display:flex;align-items:center;justify-content:center}
       });
     });
   }
-  function getTarget(){
+  function fresh(j){
+    // current.json 的 at 是北京时间；jsDelivr 的 @main 分支缓存实测会停在几小时前，绝不能拿旧节点覆盖缓存。
+    try{
+      var s=String((j&&j.at)||"").replace(" ","T");
+      if(!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s+="+08:00";
+      var t=Date.parse(s);
+      return isFinite(t) && (Date.now()-t)<45*60*1000;
+    }catch(e){ return false; }
+  }
+  function getTargets(){
     var ts=Date.now();
     var repo="869479247-collab/ailive-entry";
-    var list=[
+    return [
       // 1) GitHub API 内容接口：不走 Pages/CDN 缓存，域名轮换后最快拿到新节点
       ["https://api.github.com/repos/"+repo+"/contents/current.json?ref=main&ts="+ts,
-       {cache:"no-store",headers:{"Accept":"application/vnd.github.raw+json"}}],
+       {cache:"no-store",headers:{"Accept":"application/vnd.github.raw+json"}}, "api"],
       // 2) 同仓库 Pages 上的 current.json（同源，少一次跨域）
-      ["current.json?ts="+ts, {cache:"no-store"}],
-      // 3) jsDelivr 两个节点：GitHub API / Pages 被网络拦截时仍有读到的机会
-      ["https://fastly.jsdelivr.net/gh/"+repo+"@main/current.json?ts="+ts, {cache:"no-store"}],
-      ["https://gcore.jsdelivr.net/gh/"+repo+"@main/current.json?ts="+ts, {cache:"no-store"}]
+      ["current.json?ts="+ts, {cache:"no-store"}, "pages"],
+      // 3) jsDelivr 两个节点：只接受 45 分钟内的新 at，旧缓存直接跳过
+      ["https://fastly.jsdelivr.net/gh/"+repo+"@main/current.json?ts="+ts, {cache:"no-store"}, "cdn"],
+      ["https://gcore.jsdelivr.net/gh/"+repo+"@main/current.json?ts="+ts, {cache:"no-store"}, "cdn"],
+      // 4) 最后才用上次成功地址；如果它仍活着，即使 GitHub/API 全被挡也能进
+      ["", null, "cache"]
     ];
-    var p=Promise.reject(new Error("none"));
-    list.forEach(function(it){
-      p=p.catch(function(){ return fetchJson(it[0],it[1],2200); });
-    });
-    return p.catch(function(){
-      // 4) 全都拿不到时，用上次成功地址再试一次（网络短暂抖动时仍能进）
-      var c=cached(); if(c) return c;
-      throw new Error("no target");
-    });
   }
   function go(){
     tries++;
-    getTarget().then(function(j){
-      var base=String(j.base||"").replace(/\/+$/,"");
-      if(!/^https:\/\//.test(base)) throw new Error("bad base");
-      return alive(base).then(function(ok){
-        if(!ok) throw new Error("node not ready");
-        remember(j);
-        var to=base+"/";
-        if(mode==="owner") to=base+"/auth/owner?key="+encodeURIComponent(arg);
-        else if(mode==="camera") to=base+"/auth/owner?key="+encodeURIComponent(arg)+"&next="+encodeURIComponent("/#camera");
-        else if(mode==="view") to=base+"/view?code="+encodeURIComponent(arg);
-        show("正在进入中控…");
-        location.replace(to);
-      });
-    }).catch(function(){
+    var list=getTargets(), idx=0;
+    function redirect(base){
+      var to=base+"/";
+      if(mode==="owner") to=base+"/auth/owner?key="+encodeURIComponent(arg);
+      else if(mode==="camera") to=base+"/auth/owner?key="+encodeURIComponent(arg)+"&next="+encodeURIComponent("/#camera");
+      else if(mode==="view") to=base+"/view?code="+encodeURIComponent(arg);
+      show("正在进入中控…");
+      location.replace(to);
+    }
+    function step(){
+      if(idx>=list.length) throw new Error("no target");
+      var it=list[idx++], tag=it[2], p;
+      if(tag==="cache"){
+        var c=cached();
+        p=c?Promise.resolve(c):Promise.reject(new Error("no cached"));
+      }else{
+        p=fetchJson(it[0],it[1],2200).then(function(j){
+          if(tag==="cdn" && !fresh(j)) throw new Error("stale cdn");
+          return j;
+        });
+      }
+      return p.then(function(j){
+        var base=String(j.base||"").replace(/\/+$/,"");
+        if(!/^https:\/\//.test(base)) throw new Error("bad base");
+        return alive(base).then(function(ok){
+          if(!ok) throw new Error("node not ready");
+          remember(j);
+          redirect(base);
+        });
+      }).catch(function(){ return step(); });
+    }
+    step().catch(function(){
       if(tries<10){ if(tries>1) show("入口正在切换，请稍候…"); setTimeout(go, 1300); return; }
       var c=cached();
       var extra=c?("<br><a href='"+String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/'>直接打开上次可用公网入口</a>"):"";
