@@ -26,7 +26,8 @@ body{display:flex;align-items:center;justify-content:center}
     return new Promise(function(resolve){
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
-      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 3500);
+      // lhr 公网在负载高时实测 2–4s 才返回，3.5s 太紧会把还活着的节点误判成挂了；放宽到 7s。
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 7000);
       try{
         fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
           .then(function(r){ if(!done){done=true; clearTimeout(timer); resolve(r.status===200||r.status===401||r.status===403);} })
