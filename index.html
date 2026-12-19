@@ -19,15 +19,20 @@ body{display:flex;align-items:center;justify-content:center}
     try{ var c=JSON.parse(localStorage.getItem(LSKEY)||"null"); return (c&&/^https:\/\//.test(String(c.base||"")))?c:null; }catch(e){ return null; }
   }
   function remember(j){
-    try{ if(j&&/^https:\/\//.test(String(j.base||""))) localStorage.setItem(LSKEY, JSON.stringify({base:String(j.base).replace(/\/+$/,""),at:Date.now()})); }catch(e){}
+    try{ if(j&&/^https:\/\//.test(String(j.base||""))) localStorage.setItem(LSKEY, JSON.stringify({base:String(j.base).replace(/\/+$/,""),bases:(j.bases||[]),at:Date.now()})); }catch(e){}
+  }
+  function candidates(j){
+    var out=[], src=(j&&j.bases&&j.bases.length)?j.bases:[j&&j.base, j&&j.alt];
+    (src||[]).forEach(function(x){ var b=String(x||"").replace(/\/+$/,""); if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b); });
+    return out;
   }
   function alive(base){
     // /api/ping 带 CORS 头：公网访问返回 401/403 也算服务在；只有 200/401/403 才算活着，502/超时/CORS 失败都重试。
     return new Promise(function(resolve){
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
-      // lhr 公网在负载高时实测 2–4s 才返回，3.5s 太紧会把还活着的节点误判成挂了；放宽到 7s。
-      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 7000);
+      // 2026-12-20：多国实测 lhr 节点可能 13s+ 才返回 200；原 7s 会把慢但存活的节点误判为死。放宽到 22s，并与 Serveo 备选并行测活。
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 22000);
       try{
         fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
           .then(function(r){ if(!done){done=true; clearTimeout(timer); resolve(r.status===200||r.status===401||r.status===403);} })
@@ -35,12 +40,28 @@ body{display:flex;align-items:center;justify-content:center}
       }catch(e){ if(!done){done=true; clearTimeout(timer); resolve(false);} }
     });
   }
+  function raceAlive(bases){
+    // 并行测活，谁最先确认存活就用谁；全部失败才 reject（某个隧道被墙/慢时自动走另一个）
+    if(Promise.any){
+      return Promise.any(bases.map(function(b){ return alive(b).then(function(ok){ if(!ok) throw new Error("dead"); return b; }); }));
+    }
+    return new Promise(function(resolve,reject){
+      var left=bases.length, done=false;
+      if(!left){ reject(new Error("no bases")); return; }
+      bases.forEach(function(b){
+        alive(b).then(function(ok){
+          if(ok&&!done){ done=true; resolve(b); }
+          else if(!ok&&--left===0&&!done){ reject(new Error("all dead")); }
+        });
+      });
+    });
+  }
   function fetchJson(url, opts, ms){
-    // 单源最多等 2.2s，避免 GitHub 被墙/被重置时把整页卡死；失败立刻换下一个源
+    // 单源最多等 4s，避免 GitHub 被墙/被重置时把整页卡死；失败立刻换下一个源
     return new Promise(function(resolve,reject){
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
-      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} reject(new Error("timeout"));} }, ms||2200);
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} reject(new Error("timeout"));} }, ms||4000);
       Promise.resolve().then(function(){
         return fetch(url, Object.assign({}, opts||{}, {signal: ctl?ctl.signal:undefined}));
       }).then(function(r){
@@ -98,26 +119,25 @@ body{display:flex;align-items:center;justify-content:center}
         var c=cached();
         p=c?Promise.resolve(c):Promise.reject(new Error("no cached"));
       }else{
-        p=fetchJson(it[0],it[1],2200).then(function(j){
+        p=fetchJson(it[0],it[1],4000).then(function(j){
           if(tag==="cdn" && !fresh(j)) throw new Error("stale cdn");
           return j;
         });
       }
       return p.then(function(j){
-        var base=String(j.base||"").replace(/\/+$/,"");
-        if(!/^https:\/\//.test(base)) throw new Error("bad base");
-        return alive(base).then(function(ok){
-          if(!ok) throw new Error("node not ready");
-          remember(j);
+        var bs=candidates(j);
+        if(!bs.length) throw new Error("bad base");
+        return raceAlive(bs).then(function(base){
+          remember({base:base,bases:bs});
           redirect(base);
         });
       }).catch(function(){ return step(); });
     }
     step().catch(function(){
-      if(tries<10){ if(tries>1) show("入口正在切换，请稍候…"); setTimeout(go, 1300); return; }
+      if(tries<5){ if(tries>1) show("入口正在切换，请稍候…"); setTimeout(go, 1200); return; }
       var c=cached();
       var extra=c?("<br><a href='"+String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/'>直接打开上次可用公网入口</a>"):"";
-      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra+"<br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
+      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra+"<br><a href='https://869479247-collab.github.io/ailive-entry/'>主固定入口</a> · <a href='https://gcore.jsdelivr.net/gh/869479247-collab/ailive-entry@main/index.html'>备用固定入口镜像</a><br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
     });
   }
   setTimeout(go, 60);
