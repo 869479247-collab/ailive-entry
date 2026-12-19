@@ -2,8 +2,9 @@
  "base": "https://b6a87a222f4f8a.app.lhr.life",
  "bases": [
   "https://b6a87a222f4f8a.app.lhr.life",
+  "https://a6807d158793bec9-183-192-127-212.serveousercontent.com",
   "https://49f387ab9c79cd8a-183-192-127-212.serveousercontent.com"
  ],
- "at": "2026-12-20 03:00:45",
+ "at": "2026-12-20 03:00:56",
  "note": "AI 直播中控固定入口跳转目标（自动更新；多隧道自动择优）"
 }
