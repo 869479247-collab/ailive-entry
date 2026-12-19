@@ -2,8 +2,9 @@
  "base": "https://sharon-smtp-immune-killing.trycloudflare.com",
  "bases": [
   "https://sharon-smtp-immune-killing.trycloudflare.com",
+  "https://7b31efd02122e89b-183-192-127-212.serveousercontent.com",
   "https://c405256dcd854e55-183-192-127-212.serveousercontent.com"
  ],
- "at": "2026-12-20 01:43:52",
+ "at": "2026-12-20 01:44:06",
  "note": "AI 直播中控固定入口跳转目标（自动更新；多隧道自动择优）"
 }
