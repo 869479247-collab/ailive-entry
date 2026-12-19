@@ -137,7 +137,7 @@ body{display:flex;align-items:center;justify-content:center}
       if(tries<5){ if(tries>1) show("入口正在切换，请稍候…"); setTimeout(go, 1200); return; }
       var c=cached();
       var extra=c?("<br><a href='"+String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/'>直接打开上次可用公网入口</a>"):"";
-      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra+"<br><a href='https://869479247-collab.github.io/ailive-entry/'>主固定入口</a> · <a href='https://gcore.jsdelivr.net/gh/869479247-collab/ailive-entry@main/mirror.html?v=20261220'>备用固定入口镜像</a><br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
+      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra+"<br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
     });
   }
   setTimeout(go, 60);
