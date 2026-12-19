@@ -1,10 +1,10 @@
 {
- "base": "https://b9854a40d34664.app.lhr.life",
+ "base": "https://b6a87a222f4f8a.app.lhr.life",
  "bases": [
-  "https://b9854a40d34664.app.lhr.life",
+  "https://b6a87a222f4f8a.app.lhr.life",
   "https://565345dd2491f785-183-192-127-212.serveousercontent.com",
   "https://09d75802e54808c3-183-192-127-212.serveousercontent.com"
  ],
- "at": "2026-12-20 02:50:34",
+ "at": "2026-12-20 02:52:54",
  "note": "AI 直播中控固定入口跳转目标（自动更新；多隧道自动择优）"
 }
