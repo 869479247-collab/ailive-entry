@@ -1,9 +1,10 @@
 {
- "base": "https://bae0522fcc4cdb.app.lhr.life",
- "at": "2026-12-20 21:14:41",
+ "base": "https://72e20b900ae5d0.app.lhr.life",
+ "at": "2026-12-20 21:15:15",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://bae0522fcc4cdb.app.lhr.life",
-  "https://f885583b4eaefd22-183-192-127-212.serveousercontent.com"
+  "https://72e20b900ae5d0.app.lhr.life",
+  "https://f885583b4eaefd22-183-192-127-212.serveousercontent.com",
+  "https://d6d0f9c6e62add2d-183-192-127-212.serveousercontent.com"
  ]
 }
