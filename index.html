@@ -17,6 +17,30 @@ body{display:flex;align-items:center;justify-content:center}
   var forceV4=/[?&]v4=1(?:&|$)/.test(location.search);
   var skipV6=false;
   var LSKEY="ailive_fixed_target_v1";
+  var TOKKEY="ailive_account_token";
+  var PAGE_VER="20261222b";
+  // 2026-12-22 01:03：登录 token 交父页面保存；隧道节点轮换换 iframe 源(跨域)时自动 ?account_token= 带回，
+  // 不再因 lhr/Serveo 切域名把已登录用户踢回登录页。同时加 v= 强刷旧缓存登录页。
+  try{
+    window.addEventListener('message',function(ev){
+      try{
+        var d=ev.data||{};
+        if(d&&d.type==='aihub-account-token'){
+          if(d.token){localStorage.setItem(TOKKEY,String(d.token));}
+          else{localStorage.removeItem(TOKKEY);}
+        }
+      }catch(e){}
+    });
+  }catch(e){}
+  function withSession(u){
+    var t=''; try{t=localStorage.getItem(TOKKEY)||'';}catch(e){}
+    var qs='v='+PAGE_VER; if(t) qs+='&account_token='+encodeURIComponent(t);
+    try{
+      var a=new URL(u,location.href); var h=a.hash; a.hash='';
+      a.search=a.search+(a.search?'&':'?')+qs;
+      return a.href+h;
+    }catch(e){ return u+(u.indexOf('?')>=0?'&':'?')+qs; }
+  }
   function show(t){document.getElementById("msg").innerHTML=t;}
   function cached(){
     try{ var c=JSON.parse(localStorage.getItem(LSKEY)||"null"); return (c&&(/^https:\/\//.test(String(c.base||""))||(c.direct6&&c.direct6.length)))?c:null; }catch(e){ return null; }
@@ -211,7 +235,7 @@ body{display:flex;align-items:center;justify-content:center}
   function go(){
     tries++;
     function redirect(base){
-      var to=withServeoSkip(directUrl(base));
+      var to=withServeoSkip(withSession(directUrl(base)));
       show("正在进入中控…");
       // 2026-12-21 20:55：微信内置浏览器对跨域跳转到 *.lhr.life 会出“无法确认本次跳转是否安全”拦截页
       // → 微信 UA 或 ?embed=1 时不跳转，改为 iframe 内嵌 lhr 页面（用户停在 github.io 可信域名）。
@@ -256,7 +280,7 @@ body{display:flex;align-items:center;justify-content:center}
       // 手机有 IPv6 但直连不通时会永远停在“正在进入”。IPv6 仍在页面底部作为备用链接。
       if(preferV6&&has6&&bs6.length&&!_wxEm){
         show("正在进入 IPv6 直连中控…<br><span style='font-size:12px;color:#94a3b8'>如 8 秒未打开，请返回固定入口改用公网中转</span>");
-        location.replace(directUrl(bs6[0]));
+        location.replace(withServeoSkip(withSession(directUrl(bs6[0]))));
         return;
       }
       return tryBases(j);
@@ -282,7 +306,7 @@ body{display:flex;align-items:center;justify-content:center}
         return raceAlive(bs).then(function(nb){
           if(nb && nb!==current){
             current=nb;
-            try{ f.src=withServeoSkip(directUrl(nb)); }catch(e){}
+            try{ f.src=withServeoSkip(withSession(directUrl(nb))); }catch(e){}
           }
         });
       }).catch(function(){}).then(function(){ busy=false; });
