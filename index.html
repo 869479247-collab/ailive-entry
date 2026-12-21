@@ -28,9 +28,8 @@ body{display:flex;align-items:center;justify-content:center}
     var out=[], src=(j&&j.bases&&j.bases.length)?j.bases:[j&&j.base, j&&j.alt];
     (src||[]).forEach(function(x){
       var b=String(x||"").replace(/\/+$/,"");
-      // 2026-12-21：Serveo 备用地址实测会返回“Serveo Browser Warning”200 HTML，并非中控；
-      // 不能把警告页当存活节点。固定入口只使用真正的 lhr 中控节点。
-      if(/serveousercontent\.com/i.test(b)) return;
+      // 2026-12-21 21:53：Serveo 当前已实测返回真正登录页/API/CORS；重新纳入并行测活。
+      // 若它变成 warning/非中控页，alive() 的 JSON + HEAD 200 + 内容校验会淘汰，不会被选中。
       if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b);
     });
     return out;
