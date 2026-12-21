@@ -246,6 +246,13 @@ body{display:flex;align-items:center;justify-content:center}
           var f=document.createElement('iframe');
           f.src=to;
           f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#08111e;z-index:9999';
+          // 2026-12-22 01:09：之前 iframe 一创建就隐藏提示，隧道慢/登录页未画出时整屏纯黑（用户截图 21:00 的黑屏）。
+          // 现在加载层盖在 iframe 上，等 iframe onload 再撤；层里始终有同 WiFi 直连可点。
+          var ld=document.createElement('div'); ld.id='frameLoading';
+          ld.style.cssText='position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#08111e;color:#cbd5e1;font-size:14px;line-height:1.8;text-align:center;padding:24px';
+          ld.innerHTML='<div style="width:34px;height:34px;border:3px solid #1e3854;border-top-color:#38bdf8;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px"></div>正在加载中控登录页…<br><span style="font-size:12px;color:#94a3b8">约 5–15 秒；若隧道切换稍慢请稍候</span><br><a href="http://192.168.1.146:8795/" style="display:inline-block;margin-top:14px;padding:9px 16px;border:1px solid #38bdf8;border-radius:999px;color:#7dd3fc;text-decoration:none;font-size:13px">📶 同 WiFi 直连中控</a>';
+          document.body.appendChild(ld);
+          f.onload=function(){ setTimeout(function(){ try{ld.style.display='none';}catch(e){} },500); };
           document.body.appendChild(f);
           document.title='AI 直播中控';
           var b=document.querySelector('.box'); if(b) b.style.display='none';
