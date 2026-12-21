@@ -281,5 +281,13 @@ body{display:flex;align-items:center;justify-content:center}
     },15000);
   }
   setTimeout(go, 60);
+  // 2026-12-21 21:34：给慢网络更明确的进度，避免看起来“卡死”；同 WiFi 可直接点下方直连。
+  setTimeout(function(){
+    try{
+      if(!document.querySelector('iframe') && /正在进入 AI 直播中控/.test(document.getElementById('msg').innerText)){
+        show("正在连接中控入口（约 10–15 秒）…<br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可直接点下方「同 WiFi 直连」，不用等公网中转</span>");
+      }
+    }catch(e){}
+  },5500);
 })();
 </script></body></html>
