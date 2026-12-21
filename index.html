@@ -7,19 +7,22 @@ body{display:flex;align-items:center;justify-content:center}
 .box{text-align:center;padding:24px 28px;background:#0f1e33;border:1px solid #23405e;border-radius:16px;max-width:86vw}
 .spin{width:26px;height:26px;border:3px solid #1e3a5f;border-top-color:#38bdf8;border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-#msg{font-size:15px;line-height:1.8} a{color:#7dd3fc}</style></head>
-<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div></div>
+#msg{font-size:15px;line-height:1.8} a{color:#7dd3fc} #v6wrap{display:none;margin-top:12px;font-size:12px}</style></head>
+<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div><div id="v6wrap"><a id="v6go" href="#">⚡ IPv6 直连入口（更快，不依赖中转）</a></div></div>
 <script>
 (function(){
   var H=location.hash||"", m=H.match(/^#(owner|camera|view)=(.+)$/);
   var mode=m?m[1]:"home", arg=m?decodeURIComponent(m[2]):"", tries=0;
+  var preferV6=/[?&]v6=1(?:&|$)/.test(location.search);
+  var forceV4=/[?&]v4=1(?:&|$)/.test(location.search);
+  var skipV6=false;
   var LSKEY="ailive_fixed_target_v1";
   function show(t){document.getElementById("msg").innerHTML=t;}
   function cached(){
-    try{ var c=JSON.parse(localStorage.getItem(LSKEY)||"null"); return (c&&/^https:\/\//.test(String(c.base||"")))?c:null; }catch(e){ return null; }
+    try{ var c=JSON.parse(localStorage.getItem(LSKEY)||"null"); return (c&&(/^https:\/\//.test(String(c.base||""))||(c.direct6&&c.direct6.length)))?c:null; }catch(e){ return null; }
   }
   function remember(j){
-    try{ if(j&&/^https:\/\//.test(String(j.base||""))) localStorage.setItem(LSKEY, JSON.stringify({base:String(j.base).replace(/\/+$/,""),bases:(j.bases||[]),at:Date.now()})); }catch(e){}
+    try{ if(j&&(/^https:\/\//.test(String(j.base||""))||(j.direct6&&j.direct6.length))) localStorage.setItem(LSKEY, JSON.stringify({base:String(j.base||"").replace(/\/+$/,""),bases:(j.bases||[]),direct6:(j.direct6||[]),at:Date.now()})); }catch(e){}
   }
   function candidates(j){
     var out=[], src=(j&&j.bases&&j.bases.length)?j.bases:[j&&j.base, j&&j.alt];
@@ -31,6 +34,26 @@ body{display:flex;align-items:center;justify-content:center}
       if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b);
     });
     return out;
+  }
+  function direct6Bases(j){
+    var out=[];
+    ((j&&j.direct6)||[]).forEach(function(x){
+      var b=String(x||"").replace(/\/+$/,"");
+      if(/^http:\/\/\[[0-9a-f:]+\]:8795$/i.test(b)&&out.indexOf(b)<0) out.push(b);
+    });
+    return out;
+  }
+  function directUrl(base){
+    if(mode==="owner") return base+"/auth/owner?key="+encodeURIComponent(arg);
+    if(mode==="camera") return base+"/auth/owner?key="+encodeURIComponent(arg)+"&next="+encodeURIComponent("/#camera");
+    if(mode==="view") return base+"/view?code="+encodeURIComponent(arg);
+    return base+"/";
+  }
+  function showDirectLink(j){
+    var bs=direct6Bases(j), a=document.getElementById("v6go"), w=document.getElementById("v6wrap");
+    if(!a||!w||!bs.length) return;
+    a.href=directUrl(bs[0]);
+    w.style.display="block";
   }
   function alive(base){
     // 2026-12-21：lhr 节点可能 /api/ping 通但首页 502（半活）。必须同时确认：
@@ -158,13 +181,28 @@ body{display:flex;align-items:center;justify-content:center}
       return best;
     });
   }
+  function detectV6(){
+    // IPv6 直连是 http（无证书），从 HTTPS 固定页不能被 fetch 测活；改为问 IPv6-only 的 icanhazip：
+    // 客户端若能拿到 IPv6 地址，说明有 IPv6 出网能力，优先尝试直连（失败 8 秒后回退 lhr）。
+    return new Promise(function(resolve){
+      if(preferV6&&!skipV6){ resolve(true); return; }
+      if(forceV4||skipV6){ resolve(false); return; }
+      var done=false,ctl=null;
+      try{ ctl=new AbortController(); }catch(e){}
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 2600);
+      function finish(v){ if(!done){done=true; clearTimeout(timer); resolve(v);} }
+      try{
+        fetch("https://ipv6.icanhazip.com/?ts="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined})
+          .then(function(r){ return r.text(); })
+          .then(function(t){ t=String(t||"").trim(); finish(/^[0-9a-f:]+$/i.test(t)&&t.indexOf(":")>=0); })
+          .catch(function(){ finish(false); });
+      }catch(e){ finish(false); }
+    });
+  }
   function go(){
     tries++;
     function redirect(base){
-      var to=base+"/";
-      if(mode==="owner") to=base+"/auth/owner?key="+encodeURIComponent(arg);
-      else if(mode==="camera") to=base+"/auth/owner?key="+encodeURIComponent(arg)+"&next="+encodeURIComponent("/#camera");
-      else if(mode==="view") to=base+"/view?code="+encodeURIComponent(arg);
+      var to=directUrl(base);
       show("正在进入中控…");
       location.replace(to);
     }
@@ -172,14 +210,28 @@ body{display:flex;align-items:center;justify-content:center}
       var bs=candidates(j);
       if(!bs.length) return Promise.reject(new Error("bad base"));
       return raceAlive(bs).then(function(base){
-        remember({base:base,bases:bs});
+        remember({base:base,bases:bs,direct6:(j&&j.direct6)||[]});
         redirect(base);
       });
     }
-    raceJson(getTargets()).then(tryBases).catch(function(){
-      var c=cached();
-      if(!c) throw new Error("no cached");
-      return tryBases(c);
+    function resolveTargets(){
+      return raceJson(getTargets()).catch(function(){
+        var c=cached();
+        if(!c) throw new Error("no cached");
+        return c;
+      });
+    }
+    Promise.all([resolveTargets(),detectV6()]).then(function(rs){
+      var j=rs[0], has6=rs[1];
+      showDirectLink(j);
+      var bs6=direct6Bases(j);
+      if(has6&&bs6.length){
+        show("正在进入 IPv6 直连中控…<br><span style='font-size:12px;color:#94a3b8'>若 8 秒未打开，会自动切回公网中转入口</span>");
+        setTimeout(function(){ skipV6=true; go(); },8000);
+        location.replace(directUrl(bs6[0]));
+        return;
+      }
+      return tryBases(j);
     }).catch(function(){
       // 2026-12-20 21:12 lead-qr：lhr 域名约 5–13 次/小时轮换；原来 4 次×1.4s≈6s 就放弃 → 轮换窗口内必报“打不开”。
       // 现改为约 95s 自动重试（3.5s×27），期间提示“入口正在切换”，拿到新节点自动跳转。
