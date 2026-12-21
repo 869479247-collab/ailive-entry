@@ -1,10 +1,9 @@
 {
  "base": "https://962479d40b7498.app.lhr.life",
- "at": "2026-12-21 23:46:14",
+ "at": "2026-12-21 23:51:38",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
   "https://962479d40b7498.app.lhr.life",
-  "https://0e46e2c1c034d7b6-183-192-127-212.serveousercontent.com",
   "https://c8a7413d8715d73c-183-192-127-212.serveousercontent.com"
  ],
  "direct6": [
