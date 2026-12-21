@@ -52,9 +52,8 @@ body{display:flex;align-items:center;justify-content:center}
     var out=[], src=(j&&j.bases&&j.bases.length)?j.bases:[j&&j.base, j&&j.alt];
     (src||[]).forEach(function(x){
       var b=String(x||"").replace(/\/+$/,"");
-      // 2026-12-22：Serveo 对浏览器顶层导航会回 Warning 页，且大响应会卡在32KB（app.js 无法加载完）；
-      // 即使带 serveo-skip-browser-warning 绕过警告，登录后仍会卡 loading。彻底不作为固定入口候选。
-      if(/serveousercontent\.com/i.test(b)) return;
+      // 2026-12-22 01:56：Hub 已 gzip；实测 Serveo 压缩传输可完整加载 278KB 首页（原32KB截断已解），重新纳入并行备用。
+      // 警告页用 withServeoSkip 的 serveo-skip-browser-warning=true 绕过；坏节点会被 alive() 淘汰。
       if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b);
     });
     return out;
