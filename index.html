@@ -100,6 +100,14 @@ body{display:flex;align-items:center;justify-content:center}
       return isFinite(t) && (Date.now()-t)<45*60*1000;
     }catch(e){ return false; }
   }
+  function jsonTime(j){
+    try{
+      var s=String((j&&j.at)||"").replace(" ","T");
+      if(!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s+="+08:00";
+      var t=Date.parse(s);
+      return isFinite(t)?t:0;
+    }catch(e){ return 0; }
+  }
   function getTargets(){
     var ts=Date.now();
     var repo="869479247-collab/ailive-entry";
@@ -128,16 +136,27 @@ body{display:flex;align-items:center;justify-content:center}
     });
   }
   function raceJson(list){
-    // 2026-12-20 01:52：current.json 的 4 个来源并行取最快成功者（原串行最多等 4s×4=16s）；
-    // 任一来源被墙/超时不再阻塞其它来源，最快 0.2–2s 就能拿到最新节点。
+    // 2026-12-21：不再“谁先返回就用谁”。GitHub Pages 的 current.json 有 CDN max-age=600，
+    // 切换后 Pages 常比 GitHub API 更快返回旧节点；必须等各源都结束（每个最多4s）并选 at 最新的。
     var src=list.filter(function(it){ return it[2]!=="cache"; });
     if(!src.length) return Promise.reject(new Error("no source"));
-    return firstOk(src.map(function(it){
+    var all=src.map(function(it){
       return fetchJson(it[0],it[1],4000).then(function(j){
         if(it[2]==="cdn" && !fresh(j)) throw new Error("stale cdn");
         return j;
       });
-    }));
+    });
+    if(!Promise.allSettled) return firstOk(all);
+    return Promise.allSettled(all).then(function(rs){
+      var best=null, bt=-1;
+      rs.forEach(function(r){
+        if(!r || r.status!=="fulfilled" || !r.value) return;
+        var t=jsonTime(r.value);
+        if(t>=bt){ bt=t; best=r.value; }
+      });
+      if(!best) throw new Error("all failed");
+      return best;
+    });
   }
   function go(){
     tries++;
