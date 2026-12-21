@@ -204,6 +204,20 @@ body{display:flex;align-items:center;justify-content:center}
     function redirect(base){
       var to=directUrl(base);
       show("正在进入中控…");
+      // 2026-12-21 20:55：微信内置浏览器对跨域跳转到 *.lhr.life 会出“无法确认本次跳转是否安全”拦截页
+      // → 微信 UA 或 ?embed=1 时不跳转，改为 iframe 内嵌 lhr 页面（用户停在 github.io 可信域名）。
+      var _wx=/MicroMessenger/i.test(navigator.userAgent);
+      if(_wx || /[?&]embed=1(?:&|$)/.test(location.search)){
+        try{
+          var f=document.createElement('iframe');
+          f.src=to;
+          f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#08111e;z-index:9999';
+          document.body.appendChild(f);
+          document.title='AI 直播中控';
+          var b=document.querySelector('.box'); if(b) b.style.display='none';
+          return;
+        }catch(e){}
+      }
       location.replace(to);
     }
     function tryBases(j){
