@@ -52,8 +52,9 @@ body{display:flex;align-items:center;justify-content:center}
     var out=[], src=(j&&j.bases&&j.bases.length)?j.bases:[j&&j.base, j&&j.alt];
     (src||[]).forEach(function(x){
       var b=String(x||"").replace(/\/+$/,"");
-      // 2026-12-22 01:56：Hub 已 gzip；实测 Serveo 压缩传输可完整加载 278KB 首页（原32KB截断已解），重新纳入并行备用。
-      // 警告页用 withServeoSkip 的 serveo-skip-browser-warning=true 绕过；坏节点会被 alive() 淘汰。
+      // 2026-12-22 02:03：Serveo 在第三方 iframe 内仍弹 “Serveo Browser Warning”（红字警告密码/信用卡，
+      // 用户叫“谨慎支付”那个）；skip 参数在 iframe 内实测无效 → 彻底不作为候选，避免再出现警告页。
+      if(/serveousercontent\.com/i.test(b)) return;
       if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b);
     });
     return out;
