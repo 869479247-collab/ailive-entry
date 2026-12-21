@@ -239,7 +239,8 @@ body{display:flex;align-items:center;justify-content:center}
       var j=rs[0], has6=rs[1];
       showDirectLink(j);
       var bs6=direct6Bases(j);
-      if(has6&&bs6.length){
+      var _wxEm=/MicroMessenger/i.test(navigator.userAgent)||/[?&]embed=1(?:&|$)/.test(location.search);
+      if(has6&&bs6.length&&!_wxEm){
         show("正在进入 IPv6 直连中控…<br><span style='font-size:12px;color:#94a3b8'>若 8 秒未打开，会自动切回公网中转入口</span>");
         setTimeout(function(){ skipV6=true; go(); },8000);
         location.replace(directUrl(bs6[0]));
