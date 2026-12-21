@@ -52,6 +52,8 @@ body{display:flex;align-items:center;justify-content:center}
   function showDirectLink(j){
     var bs=direct6Bases(j), a=document.getElementById("v6go"), w=document.getElementById("v6wrap");
     if(!a||!w||!bs.length) return;
+    // 2026-12-21 21:12：微信内必须留在 iframe 里（跳出去会被微信拦截）；IPv6 直连只作为微信外备用链接。
+    if(/MicroMessenger/i.test(navigator.userAgent)){ w.style.display="none"; return; }
     a.href=directUrl(bs[0]);
     w.style.display="block";
   }
@@ -240,9 +242,11 @@ body{display:flex;align-items:center;justify-content:center}
       showDirectLink(j);
       var bs6=direct6Bases(j);
       var _wxEm=/MicroMessenger/i.test(navigator.userAgent)||/[?&]embed=1(?:&|$)/.test(location.search);
-      if(has6&&bs6.length&&!_wxEm){
-        show("正在进入 IPv6 直连中控…<br><span style='font-size:12px;color:#94a3b8'>若 8 秒未打开，会自动切回公网中转入口</span>");
-        setTimeout(function(){ skipV6=true; go(); },8000);
+      // 2026-12-21 21:12：只保留显式 ?v6=1 才自动走 IPv6。默认先走已测活的 lhr 节点：
+      // 旧逻辑 has6 就 location.replace(IPv6) 并想 8 秒后回退，但页面已被导航走，定时器根本不会执行；
+      // 手机有 IPv6 但直连不通时会永远停在“正在进入”。IPv6 仍在页面底部作为备用链接。
+      if(preferV6&&has6&&bs6.length&&!_wxEm){
+        show("正在进入 IPv6 直连中控…<br><span style='font-size:12px;color:#94a3b8'>如 8 秒未打开，请返回固定入口改用公网中转</span>");
         location.replace(directUrl(bs6[0]));
         return;
       }
