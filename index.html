@@ -8,7 +8,7 @@ body{display:flex;align-items:center;justify-content:center}
 .spin{width:26px;height:26px;border:3px solid #1e3a5f;border-top-color:#38bdf8;border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 #msg{font-size:15px;line-height:1.8} a{color:#7dd3fc} #v6wrap{display:none;margin-top:12px;font-size:12px}</style></head>
-<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div><div id="v6wrap"><a id="v6go" href="#">⚡ IPv6 直连入口（更快，不依赖中转）</a></div><div id="lanwrap" style="margin-top:12px;font-size:13px"><a href="http://192.168.1.146:8795/" style="display:inline-block;padding:8px 14px;border:1px solid #38bdf8;border-radius:999px;text-decoration:none">📶 同 WiFi 直连中控（不用公网中转，最稳）</a></div></div>
+<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div><div id="v6wrap"><a id="v6go" href="#">⚡ IPv6 直连入口（更快，不依赖中转）</a></div></div>
 <script>
 (function(){
   var H=location.hash||"", m=H.match(/^#(owner|camera|view)=(.+)$/);
@@ -246,16 +246,16 @@ body{display:flex;align-items:center;justify-content:center}
           f.src=to;
           f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#08111e;z-index:9999';
           // 2026-12-22 01:09：之前 iframe 一创建就隐藏提示，隧道慢/登录页未画出时整屏纯黑（用户截图 21:00 的黑屏）。
-          // 现在加载层盖在 iframe 上，等 iframe onload 再撤；层里始终有同 WiFi 直连可点。
+          // 现在加载层盖在 iframe 上，等 iframe onload 再撤；加载层只提示等待，不展示局域网专用入口。
           var ld=document.createElement('div'); ld.id='frameLoading';
           ld.style.cssText='position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#08111e;color:#cbd5e1;font-size:14px;line-height:1.8;text-align:center;padding:24px';
-          ld.innerHTML='<div style="width:34px;height:34px;border:3px solid #1e3854;border-top-color:#38bdf8;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px"></div>正在加载中控登录页…<br><span style="font-size:12px;color:#94a3b8">约 5–15 秒；若隧道切换稍慢请稍候</span><br><a href="http://192.168.1.146:8795/" style="display:inline-block;margin-top:14px;padding:9px 16px;border:1px solid #38bdf8;border-radius:999px;color:#7dd3fc;text-decoration:none;font-size:13px">📶 同 WiFi 直连中控</a>';
+          ld.innerHTML='<div style="width:34px;height:34px;border:3px solid #1e3854;border-top-color:#38bdf8;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px"></div>正在加载中控登录页…<br><span style="font-size:12px;color:#94a3b8">约 5–15 秒；若隧道切换稍慢请稍候</span>';
           document.body.appendChild(ld);
           // 2026-12-22 01:22：12s 后加载层若撤下而 iframe 仍空白（lhr 轮换/502），页面不能只剩空背景；
-          // 顶部常驻轻条提示“加载中/刷新重试/同WiFi直连”，直到 iframe onload 才撤。
+          // 顶部常驻轻条提示“加载中/刷新重试”，直到 iframe onload 才撤。
           var st=document.createElement('div'); st.id='frameStatus';
           st.style.cssText='position:fixed;left:0;right:0;top:0;z-index:10004;background:rgba(8,17,30,.96);color:#cbd5e1;font-size:12px;line-height:1.7;text-align:center;padding:6px 8px;border-bottom:1px solid #1e3854';
-          st.innerHTML='⏳ 登录页加载中（节点切换时可能稍慢）· <a href="javascript:location.reload()">刷新重试</a> · <a href="http://192.168.1.146:8795/">📶 同WiFi直连</a>';
+          st.innerHTML='⏳ 登录页加载中（节点切换时可能稍慢）· <a href="javascript:location.reload()">刷新重试</a>';
           document.body.appendChild(st);
           f.onload=function(){ setTimeout(function(){ try{ld.style.display='none';}catch(e){}; try{st.style.display='none';}catch(e){} },500); };
           // 2026-12-22 01:20：gzip/慢隧道下 iframe 的 load 事件可能迟迟不来（实测 35s 仍不触发）；
@@ -264,14 +264,6 @@ body{display:flex;align-items:center;justify-content:center}
           document.body.appendChild(f);
           document.title='AI 直播中控';
           var b=document.querySelector('.box'); if(b) b.style.display='none';
-          // 常驻同 WiFi 直连（z-index 高于加载层；不依赖 onload，任何时候都能一键绕开公网中转）。
-          try{
-            var fl=document.createElement('a');
-            fl.href='http://192.168.1.146:8795/';
-            fl.textContent='📶 同WiFi直连';
-            fl.style.cssText='position:fixed;right:8px;bottom:10px;z-index:10003;background:rgba(8,17,30,.92);color:#7dd3fc;border:1px solid rgba(56,189,248,.6);border-radius:999px;padding:7px 11px;font-size:12px;text-decoration:none';
-            document.body.appendChild(fl);
-          }catch(e){}
           // 2026-12-21 21:36：微信内使用 iframe 内嵌，任何网络都不跳出固定入口域名。
           watchIframe(f, base);
           return;
