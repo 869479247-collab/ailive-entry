@@ -71,14 +71,15 @@ body{display:flex;align-items:center;justify-content:center}
       try{ ctl=new AbortController(); }catch(e){}
       var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 24000);
       function finish(v){ if(!done){done=true; clearTimeout(timer); resolve(v);} }
-      var skip=/serveousercontent\.com/i.test(base)?"&serveo-skip-browser-warning=true":"";
       try{
-        fetch(base+"/api/ping?ts="+Date.now()+skip, {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
+        // 注意：alive 的 fetch 不能带 skip 参数（Serveo 对 fetch 带该参数时CORS会失败）；
+        // skip 只用于顶层导航/iframe（那里才出警告页）。
+        fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
           .then(function(r){
             var ct=String(r.headers.get("content-type")||"").toLowerCase();
             var pingOk=(r.status===200||r.status===401||r.status===403) && ct.indexOf("json")>=0;
             if(!pingOk) return finish(false);
-            return fetch(base+"/?ts="+Date.now()+skip, {method:"HEAD", mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
+            return fetch(base+"/?ts="+Date.now(), {method:"HEAD", mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
               .then(function(r2){ finish(r2.status===200); })
               .catch(function(){ finish(false); });
           })
