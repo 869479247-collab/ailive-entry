@@ -252,7 +252,13 @@ body{display:flex;align-items:center;justify-content:center}
           ld.style.cssText='position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#08111e;color:#cbd5e1;font-size:14px;line-height:1.8;text-align:center;padding:24px';
           ld.innerHTML='<div style="width:34px;height:34px;border:3px solid #1e3854;border-top-color:#38bdf8;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px"></div>正在加载中控登录页…<br><span style="font-size:12px;color:#94a3b8">约 5–15 秒；若隧道切换稍慢请稍候</span><br><a href="http://192.168.1.146:8795/" style="display:inline-block;margin-top:14px;padding:9px 16px;border:1px solid #38bdf8;border-radius:999px;color:#7dd3fc;text-decoration:none;font-size:13px">📶 同 WiFi 直连中控</a>';
           document.body.appendChild(ld);
-          f.onload=function(){ setTimeout(function(){ try{ld.style.display='none';}catch(e){} },500); };
+          // 2026-12-22 01:22：12s 后加载层若撤下而 iframe 仍空白（lhr 轮换/502），页面不能只剩空背景；
+          // 顶部常驻轻条提示“加载中/刷新重试/同WiFi直连”，直到 iframe onload 才撤。
+          var st=document.createElement('div'); st.id='frameStatus';
+          st.style.cssText='position:fixed;left:0;right:0;top:0;z-index:10004;background:rgba(8,17,30,.96);color:#cbd5e1;font-size:12px;line-height:1.7;text-align:center;padding:6px 8px;border-bottom:1px solid #1e3854';
+          st.innerHTML='⏳ 登录页加载中（节点切换时可能稍慢）· <a href="javascript:location.reload()">刷新重试</a> · <a href="http://192.168.1.146:8795/">📶 同WiFi直连</a>';
+          document.body.appendChild(st);
+          f.onload=function(){ setTimeout(function(){ try{ld.style.display='none';}catch(e){}; try{st.style.display='none';}catch(e){} },500); };
           // 2026-12-22 01:20：gzip/慢隧道下 iframe 的 load 事件可能迟迟不来（实测 35s 仍不触发）；
           // onload 之外加 12 秒兜底撤层，避免加载层永远盖住已画出的登录页。
           setTimeout(function(){ try{ld.style.display='none';}catch(e){} },12000);
