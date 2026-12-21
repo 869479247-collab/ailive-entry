@@ -217,6 +217,14 @@ body{display:flex;align-items:center;justify-content:center}
           document.body.appendChild(f);
           document.title='AI 直播中控';
           var b=document.querySelector('.box'); if(b) b.style.display='none';
+          // 2026-12-21 21:36：公网隧道轮换/临时 502 时，微信内也能一键切到同 WiFi 直连（最稳，不依赖中转）。
+          try{
+            var la=document.createElement('a');
+            la.href='http://192.168.1.146:8795/';
+            la.textContent='📶 同WiFi直连';
+            la.style.cssText='position:fixed;right:8px;bottom:10px;z-index:10002;background:rgba(8,17,30,.9);color:#7dd3fc;border:1px solid rgba(56,189,248,.6);border-radius:999px;padding:7px 11px;font-size:12px;text-decoration:none';
+            document.body.appendChild(la);
+          }catch(e){}
           watchIframe(f, base);
           return;
         }catch(e){}
