@@ -33,23 +33,26 @@ body{display:flex;align-items:center;justify-content:center}
     return out;
   }
   function alive(base){
-    // /api/ping 带 CORS 头：公网访问返回 401/403 也算服务在；只有 200/401/403 才算活着，502/超时/CORS 失败都重试。
+    // 2026-12-21：lhr 节点可能 /api/ping 通但首页 502（半活）。必须同时确认：
+    // 1) /api/ping 是JSON且200/401/403；2) HEAD / 返回200（首页真正可打开）。
+    // Serveo警告页(200 HTML)在第一步因content-type非JSON被淘汰，不会再跳到警告页。
     return new Promise(function(resolve){
       var done=false, ctl=null;
       try{ ctl=new AbortController(); }catch(e){}
-      // 2026-12-20：多国实测 lhr 节点可能 13s+ 才返回 200；原 7s 会把慢但存活的节点误判为死。放宽到 22s，并与 Serveo 备选并行测活。
-      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 22000);
+      var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 24000);
+      function finish(v){ if(!done){done=true; clearTimeout(timer); resolve(v);} }
       try{
         fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
           .then(function(r){
-            if(done) return;
-            // 必须是中控JSON（200或未登录401/403）；Serveo警告页/隧道的502 HTML不算存活。
             var ct=String(r.headers.get("content-type")||"").toLowerCase();
-            done=true; clearTimeout(timer);
-            resolve((r.status===200||r.status===401||r.status===403) && ct.indexOf("json")>=0);
+            var pingOk=(r.status===200||r.status===401||r.status===403) && ct.indexOf("json")>=0;
+            if(!pingOk) return finish(false);
+            return fetch(base+"/?ts="+Date.now(), {method:"HEAD", mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
+              .then(function(r2){ finish(r2.status===200); })
+              .catch(function(){ finish(false); });
           })
-          .catch(function(){ if(!done){done=true; clearTimeout(timer); resolve(false);} });
-      }catch(e){ if(!done){done=true; clearTimeout(timer); resolve(false);} }
+          .catch(function(){ finish(false); });
+      }catch(e){ finish(false); }
     });
   }
   function raceAlive(bases){
