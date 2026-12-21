@@ -23,7 +23,13 @@ body{display:flex;align-items:center;justify-content:center}
   }
   function candidates(j){
     var out=[], src=(j&&j.bases&&j.bases.length)?j.bases:[j&&j.base, j&&j.alt];
-    (src||[]).forEach(function(x){ var b=String(x||"").replace(/\/+$/,""); if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b); });
+    (src||[]).forEach(function(x){
+      var b=String(x||"").replace(/\/+$/,"");
+      // 2026-12-21：Serveo 备用地址实测会返回“Serveo Browser Warning”200 HTML，并非中控；
+      // 不能把警告页当存活节点。固定入口只使用真正的 lhr 中控节点。
+      if(/serveousercontent\.com/i.test(b)) return;
+      if(/^https:\/\//.test(b)&&out.indexOf(b)<0) out.push(b);
+    });
     return out;
   }
   function alive(base){
@@ -35,7 +41,13 @@ body{display:flex;align-items:center;justify-content:center}
       var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 22000);
       try{
         fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
-          .then(function(r){ if(!done){done=true; clearTimeout(timer); resolve(r.status===200||r.status===401||r.status===403);} })
+          .then(function(r){
+            if(done) return;
+            // 必须是中控JSON（200或未登录401/403）；Serveo警告页/隧道的502 HTML不算存活。
+            var ct=String(r.headers.get("content-type")||"").toLowerCase();
+            done=true; clearTimeout(timer);
+            resolve((r.status===200||r.status===401||r.status===403) && ct.indexOf("json")>=0);
+          })
           .catch(function(){ if(!done){done=true; clearTimeout(timer); resolve(false);} });
       }catch(e){ if(!done){done=true; clearTimeout(timer); resolve(false);} }
     });
