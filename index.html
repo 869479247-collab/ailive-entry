@@ -8,7 +8,7 @@ body{display:flex;align-items:center;justify-content:center}
 .spin{width:26px;height:26px;border:3px solid #1e3a5f;border-top-color:#38bdf8;border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 #msg{font-size:15px;line-height:1.8} a{color:#7dd3fc} #v6wrap{display:none;margin-top:12px;font-size:12px}</style></head>
-<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div><div id="v6wrap"><a id="v6go" href="#">⚡ IPv6 直连入口（更快，不依赖中转）</a></div><div id="lanwrap" style="margin-top:10px;font-size:12px"><a href="http://192.168.1.146:8795/" style="color:#7dd3fc">📶 同 WiFi 直连中控（不用公网中转，最稳）</a></div></div>
+<body><div class="box"><div class="spin"></div><div id="msg">正在进入 AI 直播中控…</div><div id="v6wrap"><a id="v6go" href="#">⚡ IPv6 直连入口（更快，不依赖中转）</a></div></div>
 <script>
 (function(){
   var H=location.hash||"", m=H.match(/^#(owner|camera|view)=(.+)$/);
@@ -48,6 +48,12 @@ body{display:flex;align-items:center;justify-content:center}
     if(mode==="view") return base+"/view?code="+encodeURIComponent(arg);
     return base+"/";
   }
+  function withServeoSkip(url){
+    // 2026-12-22：Serveo 对浏览器顶层导航会先回“Serveo - Warning”HTML（fetch/HEAD 却拿真实页，所以 alive 测不出来）。
+    // 它官方警告页的 Continue 表单就是 GET ?serveo-skip-browser-warning=true；所有顶层跳转/iframe 自动带上即可直达中控。
+    if(/serveousercontent\.com/i.test(url)) return url+(url.indexOf("?")>=0?"&":"?")+"serveo-skip-browser-warning=true";
+    return url;
+  }
   function showDirectLink(j){
     var bs=direct6Bases(j), a=document.getElementById("v6go"), w=document.getElementById("v6wrap");
     if(!a||!w||!bs.length) return;
@@ -65,13 +71,14 @@ body{display:flex;align-items:center;justify-content:center}
       try{ ctl=new AbortController(); }catch(e){}
       var timer=setTimeout(function(){ if(!done){done=true; try{ctl&&ctl.abort();}catch(e){} resolve(false);} }, 24000);
       function finish(v){ if(!done){done=true; clearTimeout(timer); resolve(v);} }
+      var skip=/serveousercontent\.com/i.test(base)?"&serveo-skip-browser-warning=true":"";
       try{
-        fetch(base+"/api/ping?ts="+Date.now(), {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
+        fetch(base+"/api/ping?ts="+Date.now()+skip, {mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
           .then(function(r){
             var ct=String(r.headers.get("content-type")||"").toLowerCase();
             var pingOk=(r.status===200||r.status===401||r.status===403) && ct.indexOf("json")>=0;
             if(!pingOk) return finish(false);
-            return fetch(base+"/?ts="+Date.now(), {method:"HEAD", mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
+            return fetch(base+"/?ts="+Date.now()+skip, {method:"HEAD", mode:"cors", cache:"no-store", signal:ctl?ctl.signal:undefined})
               .then(function(r2){ finish(r2.status===200); })
               .catch(function(){ finish(false); });
           })
@@ -203,7 +210,7 @@ body{display:flex;align-items:center;justify-content:center}
   function go(){
     tries++;
     function redirect(base){
-      var to=directUrl(base);
+      var to=withServeoSkip(directUrl(base));
       show("正在进入中控…");
       // 2026-12-21 20:55：微信内置浏览器对跨域跳转到 *.lhr.life 会出“无法确认本次跳转是否安全”拦截页
       // → 微信 UA 或 ?embed=1 时不跳转，改为 iframe 内嵌 lhr 页面（用户停在 github.io 可信域名）。
@@ -216,14 +223,7 @@ body{display:flex;align-items:center;justify-content:center}
           document.body.appendChild(f);
           document.title='AI 直播中控';
           var b=document.querySelector('.box'); if(b) b.style.display='none';
-          // 2026-12-21 21:36：公网隧道轮换/临时 502 时，微信内也能一键切到同 WiFi 直连（最稳，不依赖中转）。
-          try{
-            var la=document.createElement('a');
-            la.href='http://192.168.1.146:8795/';
-            la.textContent='📶 同WiFi直连';
-            la.style.cssText='position:fixed;right:8px;bottom:10px;z-index:10002;background:rgba(8,17,30,.9);color:#7dd3fc;border:1px solid rgba(56,189,248,.6);border-radius:999px;padding:7px 11px;font-size:12px;text-decoration:none';
-            document.body.appendChild(la);
-          }catch(e){}
+          // 2026-12-21 21:36：微信内使用 iframe 内嵌，任何网络都不跳出固定入口域名。
           watchIframe(f, base);
           return;
         }catch(e){}
@@ -264,8 +264,8 @@ body{display:flex;align-items:center;justify-content:center}
       // 现改为约 95s 自动重试（3.5s×27），期间提示“入口正在切换”，拿到新节点自动跳转。
       if(tries<28){ if(tries>1) show("入口正在切换，请稍候…（自动重试 "+tries+"/28）"); setTimeout(go, 3500); return; }
       var c=cached();
-      var extra=c?("<br><a href='"+String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/'>直接打开上次可用公网入口</a>"):"";
-      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra+"<br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可用 http://192.168.1.146:8795/</span>");
+      var extra=c?("<br><a href='"+withServeoSkip(String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/")+"'>直接打开上次可用公网入口</a>"):"";
+      show("入口暂时打不开，请检查网络后重试。<br><a href='javascript:location.reload()'>点这里重试</a>"+extra);
     });
   }
   // 2026-12-21 21:30：公网隧道（lhr）约 5–15 分钟轮换；用户停在微信内嵌登录页时，
@@ -281,18 +281,18 @@ body{display:flex;align-items:center;justify-content:center}
         return raceAlive(bs).then(function(nb){
           if(nb && nb!==current){
             current=nb;
-            try{ f.src=directUrl(nb); }catch(e){}
+            try{ f.src=withServeoSkip(directUrl(nb)); }catch(e){}
           }
         });
       }).catch(function(){}).then(function(){ busy=false; });
     },15000);
   }
   setTimeout(go, 60);
-  // 2026-12-21 21:34：给慢网络更明确的进度，避免看起来“卡死”；同 WiFi 可直接点下方直连。
+  // 2026-12-21 21:34：给慢网络更明确的进度，避免看起来“卡死”；任意网络自动优选可用节点。
   setTimeout(function(){
     try{
       if(!document.querySelector('iframe') && /正在进入 AI 直播中控/.test(document.getElementById('msg').innerText)){
-        show("正在连接中控入口（约 10–15 秒）…<br><span style='font-size:12px;color:#94a3b8'>同 WiFi 可直接点下方「同 WiFi 直连」，不用等公网中转</span>");
+        show("正在连接中控入口（约 10–15 秒）…<br><span style='font-size:12px;color:#94a3b8'>正在自动选择当前可用网络节点，请稍候</span>");
       }
     }catch(e){}
   },5500);
