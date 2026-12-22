@@ -262,6 +262,9 @@ body{display:flex;align-items:center;justify-content:center}
           // 2026-12-22 01:20：gzip/慢隧道下 iframe 的 load 事件可能迟迟不来（实测 35s 仍不触发）；
           // onload 之外加 12 秒兜底撤层，避免加载层永远盖住已画出的登录页。
           setTimeout(function(){ try{ld.style.display='none';}catch(e){} },12000);
+          // 2026-12-22 21:55：iframe onload 在慢隧道/跨域下常不触发 → 顶部「登录页加载中」横条一直挂着（用户以为打不开）。
+          // 加 18s 兜底隐藏（此时 iframe 内容通常已可用）；仍可用浏览器刷新重试。
+          setTimeout(function(){ try{st.style.display='none';}catch(e){} },18000);
           document.body.appendChild(f);
           document.title='AI 直播中控';
           var b=document.querySelector('.box'); if(b) b.style.display='none';
