@@ -1,9 +1,9 @@
 {
- "base": "https://94da7fe2e4db1c.app.lhr.life",
- "at": "2026-12-22 19:36:14",
+ "base": "https://pest-software-railway-prohibited.trycloudflare.com",
+ "at": "2026-12-22 19:39:56",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://94da7fe2e4db1c.app.lhr.life"
+  "https://pest-software-railway-prohibited.trycloudflare.com"
  ],
  "direct6": [
   "http://[2409:8a1e:707f:46d0:e56a:caa5:cf85:3ad3]:8795",
