@@ -1,6 +1,6 @@
 {
  "base": "https://coast-correctly-winner-african.trycloudflare.com",
- "at": "2026-12-24 07:03:21",
+ "at": "2026-12-24 07:03:26",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
   "https://coast-correctly-winner-african.trycloudflare.com"
@@ -10,7 +10,6 @@
   "http://[2409:8a1e:707f:46d0:c63d:7ebc:a34a:c6f6]:8795"
  ],
  "serveo": [
-  "https://d5d72b203ab89f3d-183-192-127-212.serveousercontent.com",
   "https://d21d1b8f373c3709-183-192-127-212.serveousercontent.com"
  ]
 }
