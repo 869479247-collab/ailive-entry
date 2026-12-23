@@ -1,9 +1,9 @@
 {
- "base": "https://brown-sloths-throw-dj9s.loca.lt",
- "at": "2026-12-23 21:52:56",
+ "base": "http://[2409:8a1e:707f:46d0:e56a:caa5:cf85:3ad3]:8795",
+ "at": "2026-12-23 21:54:39",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://brown-sloths-throw-dj9s.loca.lt"
+  "http://[2409:8a1e:707f:46d0:e56a:caa5:cf85:3ad3]:8795"
  ],
  "direct6": [
   "http://[2409:8a1e:707f:46d0:e56a:caa5:cf85:3ad3]:8795",
