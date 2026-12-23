@@ -306,6 +306,7 @@ body{display:flex;align-items:center;justify-content:center}
     }
     Promise.all([resolveTargets(),detectV6()]).then(function(rs){
       var j=rs[0], has6=rs[1];
+      try{ window.__has6=!!has6; }catch(e){}
       _lastTargets=j;
       showDirectLink(j);
       var bs6=direct6Bases(j);
@@ -329,6 +330,15 @@ body{display:flex;align-items:center;justify-content:center}
       }
       // 2026-12-20 21:12 lead-qr：lhr 域名约 5–13 次/小时轮换；原来 4 次×1.4s≈6s 就放弃 → 轮换窗口内必报“打不开”。
       // 现改为约 95s 自动重试（3.5s×27），期间提示“入口正在切换”，拿到新节点自动跳转。
+      // 2026-12-23 21:58：公网隧道全被限流时（lhr TLS reset / serveo 502 / cloudflared 429），base 全死 →
+      // 自动兜底走 IPv6 直连（current.json 带 direct6）。
+      var _b6=direct6Bases(_tgt);
+      if(_b6.length && (window.__has6 || tries>=4) && !window.__v6Tried){
+        window.__v6Tried=true;
+        show("公网中转暂时不可用，尝试 IPv6 直连…<br><span style='font-size:12px;color:#94a3b8'>若打不开请返回重试或换网络</span>");
+        location.replace(withServeoSkip(withSession(directUrl(_b6[0]))));
+        return;
+      }
       if(tries<28){ if(tries>1) show("入口正在切换，请稍候…（自动重试 "+tries+"/28）"); setTimeout(go, 3500); return; }
       var c=cached();
       var extra=c?("<br><a href='"+withServeoSkip(String(c.base).replace(/"/g,"%22").replace(/'/g,"%27")+"/")+"'>直接打开上次可用公网入口</a>"):"";
