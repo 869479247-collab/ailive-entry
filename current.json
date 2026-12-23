@@ -1,9 +1,9 @@
 {
- "base": "https://7f67034d0dbc70.app.lhr.life",
- "at": "2026-12-23 12:47:36",
+ "base": "https://daa2f2ca766c5f.app.lhr.life",
+ "at": "2026-12-23 12:48:30",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://7f67034d0dbc70.app.lhr.life"
+  "https://daa2f2ca766c5f.app.lhr.life"
  ],
  "direct6": [
   "http://[2409:8a1e:707f:46d0:e56a:caa5:cf85:3ad3]:8795",
