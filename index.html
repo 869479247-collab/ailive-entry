@@ -59,6 +59,19 @@ body{display:flex;align-items:center;justify-content:center}
     });
     return out;
   }
+  function serveoBases(j){
+    // 2026-12-23 21:41：lhr 再次出现“拿到新 URL 但立即不可达”（21:24–21:41 中控公网断），
+    // 而 Serveo 实测可用。Serveo 在 iframe 内仍会弹警告，所以只用于主 lhr 全部测活失败后的
+    // **顶层跳转**，并自动带 ?serveo-skip-browser-warning=true（实测顶层直达登录页、无警告）。
+    var out=[];
+    function add(x){
+      var b=String(x||"").replace(/\/+$/,"");
+      if(/^https:\/\/[a-z0-9-]+\.serveousercontent\.com$/i.test(b)&&out.indexOf(b)<0) out.push(b);
+    }
+    ((j&&j.serveo)||[]).forEach(add);
+    ((j&&j.bases)||[]).forEach(add);
+    return out;
+  }
   function direct6Bases(j){
     var out=[];
     ((j&&j.direct6)||[]).forEach(function(x){
@@ -233,6 +246,7 @@ body{display:flex;align-items:center;justify-content:center}
       }catch(e){ finish(false); }
     });
   }
+  var _lastTargets=null;
   function go(){
     tries++;
     function redirect(base){
@@ -279,7 +293,7 @@ body{display:flex;align-items:center;justify-content:center}
       var bs=candidates(j);
       if(!bs.length) return Promise.reject(new Error("bad base"));
       return raceAlive(bs).then(function(base){
-        remember({base:base,bases:bs,direct6:(j&&j.direct6)||[]});
+        remember({base:base,bases:bs,direct6:(j&&j.direct6)||[],serveo:(j&&j.serveo)||[]});
         redirect(base);
       });
     }
@@ -292,6 +306,7 @@ body{display:flex;align-items:center;justify-content:center}
     }
     Promise.all([resolveTargets(),detectV6()]).then(function(rs){
       var j=rs[0], has6=rs[1];
+      _lastTargets=j;
       showDirectLink(j);
       var bs6=direct6Bases(j);
       var _wxEm=/MicroMessenger/i.test(navigator.userAgent)||/[?&]embed=1(?:&|$)/.test(location.search);
@@ -305,6 +320,13 @@ body{display:flex;align-items:center;justify-content:center}
       }
       return tryBases(j);
     }).catch(function(){
+      var _tgt=_lastTargets||cached();
+      var _sb=serveoBases(_tgt);
+      if(_sb.length){
+        show("主公网节点暂时不可用，自动切换备用入口…<br><span style='font-size:12px;color:#94a3b8'>正在通过备用通道进入中控，请稍候</span>");
+        location.replace(withServeoSkip(withSession(directUrl(_sb[0]))));
+        return;
+      }
       // 2026-12-20 21:12 lead-qr：lhr 域名约 5–13 次/小时轮换；原来 4 次×1.4s≈6s 就放弃 → 轮换窗口内必报“打不开”。
       // 现改为约 95s 自动重试（3.5s×27），期间提示“入口正在切换”，拿到新节点自动跳转。
       if(tries<28){ if(tries>1) show("入口正在切换，请稍候…（自动重试 "+tries+"/28）"); setTimeout(go, 3500); return; }
