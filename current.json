@@ -1,9 +1,9 @@
 {
- "base": "https://5b7f69cc35abd279-183-192-127-212.serveousercontent.com",
- "at": "2026-12-25 19:18:08",
+ "base": "https://unified-figure-graduate-processor.trycloudflare.com",
+ "at": "2026-12-25 19:18:44",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://5b7f69cc35abd279-183-192-127-212.serveousercontent.com"
+  "https://unified-figure-graduate-processor.trycloudflare.com"
  ],
  "direct6": [
   "http://[2409:8a1e:707f:46d0:e56a:caa5:cf85:3ad3]:8795",
