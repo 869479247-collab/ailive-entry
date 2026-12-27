@@ -1,6 +1,6 @@
 {
  "base": "https://basic-pricing-kim-alliance.trycloudflare.com",
- "at": "2026-12-28 04:23:35",
+ "at": "2026-12-28 04:33:30",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
   "https://basic-pricing-kim-alliance.trycloudflare.com"
@@ -10,7 +10,6 @@
   "http://[2409:8a1e:707f:46d0:c63d:7ebc:a34a:c6f6]:8795"
  ],
  "serveo": [
-  "https://31bd7921063f61fc-183-192-127-212.serveousercontent.com",
   "https://e5cfc2d4c2946e9a-183-192-127-212.serveousercontent.com"
  ]
 }
