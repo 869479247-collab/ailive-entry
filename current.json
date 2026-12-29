@@ -1,9 +1,9 @@
 {
- "base": "https://49fa68f647c5e3e4-183-192-127-212.serveousercontent.com",
- "at": "2026-12-29 12:21:57",
+ "base": "https://a0ce282f2f27063f-183-192-127-212.serveousercontent.com",
+ "at": "2026-12-29 12:22:50",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://49fa68f647c5e3e4-183-192-127-212.serveousercontent.com"
+  "https://a0ce282f2f27063f-183-192-127-212.serveousercontent.com"
  ],
  "direct6": [
   "http://[2409:8a1e:707f:46d0:7e:457:8c00:19c5]:8795",
