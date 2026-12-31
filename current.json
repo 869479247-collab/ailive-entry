@@ -1,6 +1,6 @@
 {
  "base": "https://ed4e5156fb4f4444-183-192-127-179.serveousercontent.com",
- "at": "2027-01-01 07:08:23",
+ "at": "2027-01-01 07:08:37",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
   "https://ed4e5156fb4f4444-183-192-127-179.serveousercontent.com"
@@ -10,7 +10,6 @@
   "http://[2409:8a1e:7074:2000:df4a:e15:9847:eebf]:8795"
  ],
  "serveo": [
-  "https://98835dcdb489755c-183-192-127-179.serveousercontent.com",
-  "https://f68bc5572e1d3817-183-192-127-179.serveousercontent.com"
+  "https://98835dcdb489755c-183-192-127-179.serveousercontent.com"
  ]
 }
