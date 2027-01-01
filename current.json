@@ -1,9 +1,9 @@
 {
- "base": "https://7eaa27f41d9d2ea7-183-192-127-179.serveousercontent.com",
- "at": "2027-01-01 14:30:32",
+ "base": "https://suspected-warranties-vacancies-pays.trycloudflare.com",
+ "at": "2027-01-01 14:31:42",
  "note": "AI 直播中控固定入口跳转目标（自动更新）",
  "bases": [
-  "https://7eaa27f41d9d2ea7-183-192-127-179.serveousercontent.com"
+  "https://suspected-warranties-vacancies-pays.trycloudflare.com"
  ],
  "direct6": [
   "http://[2409:8a1e:7074:2000:1d9e:524c:ba69:23]:8795",
